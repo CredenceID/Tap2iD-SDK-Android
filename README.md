@@ -1,4 +1,4 @@
-[![Latest release](https://img.shields.io/github/v/release/CredenceID/Tap2iD-SDK-Android?style=flat-square)](https://github.com/YOUR_USERNAME/YOUR_REPO_NAME/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/CredenceID/Tap2iD-SDK-Android?style=flat-square)](https://github.com/CredenceID/Tap2iD-SDK-Android/releases/latest)
 
 ![Template 5 (1)](https://github.com/user-attachments/assets/470b82b9-cc72-4ce9-9343-da1bede1bc58)
 
@@ -26,6 +26,7 @@ Available for Android, iOS, and Windows desktop, the SDK allows seamless integra
 - [API Documentation](https://github.com/CredenceID/Tap2iD-SDK-Android/wiki/Tap2iD-SDK-API-Documentation)
 - [Integration Guide](https://github.com/CredenceID/Tap2iD-SDK-Android/wiki/Guide-to-Integrate-Tap2iD-Android-SDK)
 - [PDF417 (Physical ID) Verification](https://github.com/CredenceID/Tap2iD-SDK-Android/wiki/Tap2iD-SDK-API-Documentation#step-3-verify-a-pdf417-barcode-physical-drivers-license)
+- [Use your own NFC reader (reference adapter)](https://github.com/CredenceID/Tap2iD-Android-SDK-External-NFC-Reference)
 - [Sample App](app)
 
 ---
