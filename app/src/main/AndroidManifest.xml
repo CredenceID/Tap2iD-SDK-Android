@@ -10,6 +10,11 @@
         android:name="android.hardware.camera"
         android:required="true" />
 
+    <!-- Only for the optional USB contactless reader. -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+
     <uses-sdk tools:overrideLibrary="
       androidx.camera.camera2, androidx.camera.core,
       androidx.camera.view, androidx.camera.lifecycle" />
@@ -52,8 +57,12 @@
         android:theme="@style/Theme.TestSDKSample"
         tools:ignore="UnusedAttribute"
         tools:targetApi="31">
+        <!-- singleTop and configChanges: plugging in a USB reader while the sample is open must neither
+             start a second activity nor recreate this one. -->
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:exported="true"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
@@ -62,6 +71,15 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Offers to open the sample when a USB reader is plugged in, and keeps its USB permission. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_smart_card_readers" />
         </activity>
     </application>
 

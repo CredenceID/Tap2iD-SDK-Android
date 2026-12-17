@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Any USB smart card reader, matched on its interface class (11, "Smart Card") and not on a vendor. -->
+<resources>
+    <usb-device class="11" />
+</resources>

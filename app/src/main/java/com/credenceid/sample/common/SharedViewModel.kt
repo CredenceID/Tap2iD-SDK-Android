@@ -13,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import com.credenceid.sample.BuildConfig
 import com.credenceid.sample.R
 import com.credenceid.sample.domain.model.LicenceKey
+import com.credenceid.sample.domain.model.ReaderChoice
+import com.credenceid.sample.reader.UsbCcidReader
 import com.credenceid.sample.utils.TAG
 import com.credenceid.sample.utils.Utils
 import com.credenceid.sample.utils.VerificationReportGenerator
@@ -25,6 +27,7 @@ import com.credenceid.tap2idSdk.api.models.QrConfig
 import com.credenceid.tap2idSdk.api.models.SdkConfigBuilder
 import com.credenceid.tap2idSdk.api.models.SdkInitializationResult
 import com.credenceid.tap2idSdk.api.models.VerificationStage
+import com.credenceid.tap2idSdk.api.reader.ContactlessReader
 // Updated Import: TrustResult -> TrustStatus
 import com.credenceid.tap2idSdk.core.model.PDF417Verdict
 import com.credenceid.tap2idSdk.core.model.Pdf417VerificationRequest
@@ -42,12 +45,48 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-class SharedViewModel : ViewModel() {
+/**
+ * Shared state for the sample's screens.
+ *
+ * @param createUsbReader makes the USB reader handed to the SDK when [ReaderChoice.USB_READER] is
+ *   chosen; replaced in unit tests, which have no USB.
+ * @implNote the default value also gives this class the no-argument constructor that
+ * `activityViewModels()` needs.
+ */
+class SharedViewModel(
+    private val createUsbReader: (Context) -> ContactlessReader = { UsbCcidReader(it) },
+) : ViewModel() {
 
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     var storedVerificationHtml: String? = null
         private set
+
+    /** The reader the SDK is, or is about to be, initialised with. */
+    var readerChoice: ReaderChoice = ReaderChoice.PHONE_NFC
+        private set
+
+    /** `true` once the SDK has initialised and so taken its reader; changing it needs a restart. */
+    var isReaderLocked: Boolean = false
+        private set
+
+    /** What the NFC screen tells the user to do, for the reader in use. */
+    @get:StringRes
+    val nfcInstructionRes: Int
+        get() = when (readerChoice) {
+            ReaderChoice.PHONE_NFC -> R.string.nfc_instruction_phone
+            ReaderChoice.USB_READER -> R.string.nfc_instruction_usb_reader
+        }
+
+    /**
+     * Chooses the reader for the next [initializeSdk]. Ignored once [isReaderLocked], so the
+     * screens never name a reader the SDK is not using.
+     *
+     * @param choice the reader picked on the licence screen.
+     */
+    fun chooseReader(choice: ReaderChoice) {
+        if (!isReaderLocked) readerChoice = choice
+    }
 
     /**
      * Initialises the SDK with the licence key the user typed.
@@ -76,6 +115,13 @@ class SharedViewModel : ViewModel() {
             val sdkConfig = SdkConfigBuilder()
                 .setApplicationContext(applicationContext)
                 .setApiKey(licenceKey.value)
+                // All it takes to use your own reader. With null, the SDK uses Android's NFC.
+                .setContactlessReader(
+                    when (readerChoice) {
+                        ReaderChoice.PHONE_NFC -> null
+                        ReaderChoice.USB_READER -> createUsbReader(applicationContext)
+                    }
+                )
                 // SDK logs are off by default since 2.2.1; turn them on for debug builds only.
                 .setLoggingEnabled(BuildConfig.DEBUG)
                 .build()
@@ -87,6 +133,7 @@ class SharedViewModel : ViewModel() {
                 }
 
                 override fun onInitializationSuccess(result: SdkInitializationResult) {
+                    isReaderLocked = true
                     val licence = result.licenseVerificationResult
                     Log.d(TAG, "SDK initialized, licence status=${licence.licenseStatus}")
                     onOutcome(
