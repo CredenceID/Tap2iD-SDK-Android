@@ -4,15 +4,20 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import com.credenceid.sample.R
+import com.credenceid.sample.common.LicenceSummary
 import com.credenceid.sample.common.Screen
+import com.credenceid.sample.common.SdkInitOutcome
 import com.credenceid.sample.common.SharedViewModel
 import com.credenceid.sample.databinding.FragmentLicenseVerificationBinding
+import com.credenceid.sample.domain.model.LicenceKey
 
+/** Collects the Tap2iD licence key, initialises the SDK with it and shows the licence status. */
 class LicenseVerificationFragment : Fragment() {
 
     private var _binding: FragmentLicenseVerificationBinding? = null
@@ -44,28 +49,25 @@ class LicenseVerificationFragment : Fragment() {
         }
 
         binding.licenseKeyTL.editText?.doOnTextChanged { text, _, _, _ ->
-            binding.verifyButton.isEnabled = text?.length == 34
-            if (text?.length != 34) {
-                binding.licenseKeyTL.error = ""
-            }
+            binding.verifyButton.isEnabled = LicenceKey.isValid(text?.toString().orEmpty())
+            // The previous failure says nothing about the key being typed now.
+            binding.licenseKeyTL.error = null
         }
         binding.verifyButton.setOnClickListener {
             sharedViewModel.clearVerificationData()
             binding.progressCircular.visibility = View.VISIBLE
             binding.nextButton.isEnabled = false
+            binding.verifyButton.isEnabled = false
             sharedViewModel.initializeSdk(
-                licenseKey = binding.licenseKeyTL.editText?.text.toString(),
+                rawLicenceKey = binding.licenseKeyEt.text?.toString().orEmpty(),
                 applicationContext = requireContext().applicationContext
-            ) { result ->
+            ) { outcome ->
+                // The SDK answers after a network call; the view can be gone by then.
+                if (_binding == null) return@initializeSdk
                 binding.progressCircular.visibility = View.INVISIBLE
-                binding.nextButton.isEnabled = result.isSuccess
-                binding.verifyButton.isEnabled = !result.isSuccess
-                if (result.isSuccess) {
-                    binding.resultTv.text = result.getOrDefault("")
-                    binding.licenseKeyTL.error = ""
-                } else {
-                    binding.licenseKeyTL.error = result.exceptionOrNull()?.message.toString()
-                    binding.resultTv.text = ""
+                when (outcome) {
+                    is SdkInitOutcome.Success -> showLicence(outcome.licence)
+                    is SdkInitOutcome.Failure -> showFailure(outcome)
                 }
             }
         }
@@ -73,6 +75,25 @@ class LicenseVerificationFragment : Fragment() {
         binding.nextButton.setOnClickListener {
             findNavController().navigate(R.id.action_licenseVerificationFragment_to_homeFragment)
         }
+    }
+
+    /** Shows the licence status; only a usable licence lets the user continue. */
+    private fun showLicence(licence: LicenceSummary) {
+        binding.statusTv.setText(licence.statusLabelRes)
+        binding.statusTv.setTextColor(ContextCompat.getColor(requireContext(), licence.statusColourRes))
+        binding.resultTv.text = getString(R.string.licence_detail, licence.expiryDate, licence.profileName)
+        binding.licenseKeyTL.error = null
+        binding.nextButton.isEnabled = licence.isUsable
+        binding.verifyButton.isEnabled = !licence.isUsable
+    }
+
+    /** Shows why initialisation failed, with the SDK's own message when there is one. */
+    private fun showFailure(failure: SdkInitOutcome.Failure) {
+        binding.statusTv.text = ""
+        binding.resultTv.text = ""
+        binding.licenseKeyTL.error =
+            listOfNotNull(getString(failure.messageRes), failure.detail).joinToString(": ")
+        binding.verifyButton.isEnabled = true
     }
 
     override fun onDestroyView() {

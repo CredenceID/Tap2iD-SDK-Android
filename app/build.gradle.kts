@@ -42,6 +42,13 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // Runs the JUnit 5 tests, and the JUnit 4 ones through the vintage engine.
+        unitTests.all { it.useJUnitPlatform() }
+        // android.util.Log would throw "not mocked" in a unit test otherwise.
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         disable += "MissingTranslation" + "TypographyFractions"
         abortOnError = false
@@ -70,6 +77,13 @@ dependencies {
 
     //Testing
     testImplementation(libs.junit)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kluent)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testRuntimeOnly(libs.junit.vintage.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 

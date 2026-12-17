@@ -72,12 +72,25 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/progress_circular" />
 
+    <!-- The licence status, coloured so that an unusable licence stands out. -->
+    <TextView
+        android:id="@+id/statusTv"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="@+id/licenseKeyTL"
+        app:layout_constraintTop_toBottomOf="@+id/licenseKeyTL"
+        tools:text="@string/licence_status_active"
+        tools:textColor="@color/licence_status_ok" />
+
     <TextView
         android:id="@+id/resultTv"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         app:layout_constraintBottom_toTopOf="@+id/nextButton"
         app:layout_constraintStart_toStartOf="@+id/licenseKeyTL"
-        app:layout_constraintTop_toBottomOf="@+id/licenseKeyTL" />
+        app:layout_constraintTop_toBottomOf="@+id/statusTv" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
