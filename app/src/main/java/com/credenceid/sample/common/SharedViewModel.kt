@@ -6,9 +6,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
+import androidx.annotation.ColorRes
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.credenceid.sample.BuildConfig
+import com.credenceid.sample.R
+import com.credenceid.sample.domain.model.LicenceKey
 import com.credenceid.sample.utils.TAG
 import com.credenceid.sample.utils.Utils
 import com.credenceid.sample.utils.VerificationReportGenerator
@@ -45,35 +49,57 @@ class SharedViewModel : ViewModel() {
     var storedVerificationHtml: String? = null
         private set
 
-    fun initializeSdk(licenseKey: String, applicationContext: Context, resultCallback: (Result<String>) -> Unit) {
+    /**
+     * Initialises the SDK with the licence key the user typed.
+     *
+     * @param rawLicenceKey exactly what the user typed. It is checked here as well as by the
+     *   screen, so an incomplete key never reaches the SDK.
+     * @param applicationContext application context, required by the SDK's config builder.
+     * @param onOutcome called once with the result, also for a rejected key and an SDK failure, so
+     *   the caller can always hide its progress indicator.
+     *
+     * @implNote the outcome carries resource ids rather than text: resolving them needs a
+     * `Context`, and leaving that to the view keeps this class testable on the JVM.
+     */
+    fun initializeSdk(
+        rawLicenceKey: String,
+        applicationContext: Context,
+        onOutcome: (SdkInitOutcome) -> Unit,
+    ) {
+        val licenceKey = LicenceKey.parse(rawLicenceKey)
+        if (licenceKey == null) {
+            onOutcome(SdkInitOutcome.Failure(R.string.license_key_invalid))
+            return
+        }
+
         viewModelScope.launch {
             val sdkConfig = SdkConfigBuilder()
                 .setApplicationContext(applicationContext)
-                .setApiKey(licenseKey)
+                .setApiKey(licenceKey.value)
                 // SDK logs are off by default since 2.2.1; turn them on for debug builds only.
                 .setLoggingEnabled(BuildConfig.DEBUG)
                 .build()
 
             Tap2iDSdk.initSdk(sdkConfig, object : InitSdkResultListener {
                 override fun onInitializationFailure(error: Error) {
-                    Log.e(TAG, "[Error] $error")
-                    resultCallback(Result.failure(error))
+                    Log.e(TAG, "[Error] SDK init failed", error)
+                    onOutcome(SdkInitOutcome.Failure(R.string.sdk_init_failed, error.message))
                 }
 
                 override fun onInitializationSuccess(result: SdkInitializationResult) {
-                    if (result.licenseVerificationResult.isValid) {
-                        Log.d(TAG, "SDK initialized")
-                        val isValid = if (result.licenseVerificationResult.isValid) "VALID" else "EXPIRED"
-                        val resultData = buildString {
-                            append("Licence is $isValid\n")
-                            append("Expiry Date : ${Utils.millisToDateString(result.licenseVerificationResult.expiryDate)}\n")
-                            append("Profile : ${result.licenseVerificationResult.profileName}")
-                        }
-                        resultCallback(Result.success(resultData))
-                    } else {
-                        Log.e(TAG, "[Error] ${result.licenseVerificationResult}")
-                        resultCallback(Result.failure(Error("License is not valid")))
-                    }
+                    val licence = result.licenseVerificationResult
+                    Log.d(TAG, "SDK initialized, licence status=${licence.licenseStatus}")
+                    onOutcome(
+                        SdkInitOutcome.Success(
+                            LicenceSummary(
+                                statusLabelRes = LicenceStatuses.labelFor(licence.licenseStatus),
+                                statusColourRes = LicenceStatuses.colourFor(licence.licenseStatus),
+                                expiryDate = Utils.millisToDateString(licence.expiryDate),
+                                profileName = licence.profileName.orEmpty(),
+                                isUsable = licence.isValid,
+                            )
+                        )
+                    )
                 }
             })
         }
@@ -220,4 +246,43 @@ sealed class VerificationResultCallback {
     data class VerificationCompleted(val message: String, val hasValidationErrors: Boolean) : VerificationResultCallback()
 }
 
+/** How an SDK initialisation ended, as the licence screen needs to show it. */
+sealed interface SdkInitOutcome {
 
+    /**
+     * The SDK reported on the licence. This does not mean the licence can be used:
+     * [LicenceSummary.isUsable] says that.
+     *
+     * @property licence what to show about the licence.
+     */
+    data class Success(val licence: LicenceSummary) : SdkInitOutcome
+
+    /**
+     * Initialisation did not complete.
+     *
+     * @property messageRes what to tell the user.
+     * @property detail the SDK's own message, or `null` when the key was rejected before the SDK
+     *   was called.
+     */
+    data class Failure(
+        @get:StringRes val messageRes: Int,
+        val detail: String? = null,
+    ) : SdkInitOutcome
+}
+
+/**
+ * What the licence screen shows once the SDK has reported on the licence.
+ *
+ * @property statusLabelRes the licence status, one label per status.
+ * @property statusColourRes the colour to draw the status in.
+ * @property expiryDate the formatted expiry date.
+ * @property profileName the VwC profile, or empty when the SDK reported none.
+ * @property isUsable the SDK's own `isValid`; decides whether the user may continue.
+ */
+data class LicenceSummary(
+    @get:StringRes val statusLabelRes: Int,
+    @get:ColorRes val statusColourRes: Int,
+    val expiryDate: String,
+    val profileName: String,
+    val isUsable: Boolean,
+)
