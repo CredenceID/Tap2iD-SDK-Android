@@ -18,6 +18,12 @@
     <string name="licence_status_archived">Licence ARCHIVED - still readable but no longer issued</string>
     <string name="licence_detail">Expiry Date : %1$s\nProfile : %2$s</string>
     <string name="sdk_init_failed">Initialisation failed</string>
+    <string name="reader_choice_label">Contactless reader</string>
+    <string name="reader_phone_nfc">Phone NFC</string>
+    <string name="reader_usb">USB contactless reader</string>
+    <string name="reader_locked_hint">The SDK is initialised with this reader. Restart the app to change it.</string>
+    <string name="nfc_instruction_phone">Hold the mobile ID against the back of this phone</string>
+    <string name="nfc_instruction_usb_reader">Place the mobile ID on the USB contactless reader</string>
     <string name="permissions_required">Permissions required</string>
     <string name="permissions_denied">These permissions were denied, so the related features will not work:\n\n%1$s</string>
     <string name="permissions_denied_permanently">These permissions were denied and can no longer be requested from the app. Enable them in system settings to use the related features:\n\n%1$s</string>

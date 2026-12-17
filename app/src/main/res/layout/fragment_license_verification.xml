@@ -14,10 +14,55 @@
         android:layout_marginBottom="20dp"
         android:gravity="center"
         android:textSize="18sp"
-        app:layout_constraintBottom_toTopOf="@id/licenseKeyTL"
+        app:layout_constraintBottom_toTopOf="@id/readerLabelTv"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         tools:text="Title" />
+
+    <!-- Offered before initialisation only: the SDK takes its reader once. -->
+    <TextView
+        android:id="@+id/readerLabelTv"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/reader_choice_label"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@id/readerGroup"
+        app:layout_constraintStart_toStartOf="@id/licenseKeyTL" />
+
+    <RadioGroup
+        android:id="@+id/readerGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toTopOf="@id/readerLockedTv"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <RadioButton
+            android:id="@+id/phoneNfcRb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:text="@string/reader_phone_nfc" />
+
+        <RadioButton
+            android:id="@+id/usbReaderRb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/reader_usb" />
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/readerLockedTv"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/reader_locked_hint"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/licenseKeyTL"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:visibility="visible" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/licenseKeyTL"

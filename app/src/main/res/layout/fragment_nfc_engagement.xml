@@ -30,6 +30,19 @@
         app:layout_constraintVertical_bias="0.1" />
 
     <TextView
+        android:id="@+id/instructionTv"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/nfcIcon"
+        tools:text="@string/nfc_instruction_phone" />
+
+    <TextView
         android:id="@+id/statusTv"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -38,7 +51,7 @@
         app:layout_constraintBottom_toTopOf="@+id/cancelButton"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/nfcIcon"
+        app:layout_constraintTop_toBottomOf="@id/instructionTv"
         tools:text="@tools:sample/lorem" />
 
     <com.google.android.material.button.MaterialButton

@@ -47,6 +47,7 @@ class NfcEngagementFragment : Fragment() {
 
     private fun setupView() {
         binding.titleTv.text = sharedViewModel.getTitle(Screen.NFC, requireContext())
+        binding.instructionTv.setText(sharedViewModel.nfcInstructionRes)
         binding.cancelButton.setOnClickListener {
             findNavController().navigate(R.id.action_nfcEngagementFragment_to_homeFragment)
         }
